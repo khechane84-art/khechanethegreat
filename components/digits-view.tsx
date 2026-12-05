@@ -15,6 +15,7 @@ import { useAppTranslations } from '@/components/custom/i18n-provider';
 import { formatAmount } from '@/lib/locale-format';
 import { CurrentTickDisplay } from './current-tick-display';
 import { DigitStatsBar } from './digit-stats-bar';
+import { DigitTransitionMesh } from './digit-transition-mesh';
 import { TradeControls } from './trade-controls';
 import { ConfigurableDigitsControls, ConfigurableBuyButton } from './configurable-digits-controls';
 import { TradeTypeChips } from '@/components/custom/trade-type-chips';
@@ -83,6 +84,8 @@ export interface DigitsViewProps {
   currentTick: Tick | null;
   lastDigit: number | null;
   digitStats: DigitStats;
+  /** Raw tick prices (oldest → newest), used by the transition mesh. */
+  prices: number[];
   pipSize: number;
 
   // Trade controls
@@ -144,6 +147,7 @@ export function DigitsView({
   currentTick,
   lastDigit,
   digitStats,
+  prices,
   pipSize,
   tradeType,
   setTradeType,
@@ -332,6 +336,19 @@ export function DigitsView({
       />
     ) : null;
 
+  // Last-digit transition mesh over the last 50/100/150 ticks. Hidden for
+  // Even/Odd, like the digit stats, since it drives digit selection.
+  const meshEl =
+    tradeType !== 'even-odd' && !isLoading ? (
+      <DigitTransitionMesh
+        prices={prices}
+        pipSize={pipSize}
+        lastDigit={lastDigit}
+        selectedDigit={selectedDigit}
+        onDigitSelect={setSelectedDigit}
+      />
+    ) : null;
+
   return (
     <main
       className={`flex flex-col max-lg:h-dvh max-lg:overflow-y-auto lg:overflow-visible ${
@@ -358,6 +375,11 @@ export function DigitsView({
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
             <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-3 py-3">
               {isLoading ? <Skeleton className="h-[420px] w-full rounded-xl" /> : renderConfigurable()}
+              {meshEl && (
+                <Card>
+                  <CardContent className="p-3">{meshEl}</CardContent>
+                </Card>
+              )}
             </div>
           </div>
         ) : (
@@ -404,6 +426,11 @@ export function DigitsView({
                 </Card>
               </div>
             )}
+            {meshEl && (
+              <Card className="mt-4">
+                <CardContent className="pt-4">{meshEl}</CardContent>
+              </Card>
+            )}
           </div>
         )
       ) : isMobile ? (
@@ -429,7 +456,7 @@ export function DigitsView({
                 onValueChange={setTradeType}
               />
 
-              <Card className="shrink-0 border shadow-sm mb-12">
+              <Card className={`shrink-0 border shadow-sm ${meshEl ? '' : 'mb-12'}`}>
                 <CardContent className="flex flex-col p-3 pt-3 sm:p-6 sm:pt-4 pb-2 sm:pb-6">
                   {/* Symbol selector + tick display */}
                   <div className="flex flex-col pb-4 pt-1 sm:pb-6 sm:pt-2">
@@ -487,6 +514,11 @@ export function DigitsView({
                   </div>
                 </CardContent>
               </Card>
+              {meshEl && (
+                <Card className="shrink-0 border shadow-sm mb-12">
+                  <CardContent className="p-3">{meshEl}</CardContent>
+                </Card>
+              )}
             </>
           )}
         </div>
@@ -562,6 +594,11 @@ export function DigitsView({
                 </CardContent>
               </Card>
             </div>
+          )}
+          {meshEl && (
+            <Card className="mt-4">
+              <CardContent className="pt-4">{meshEl}</CardContent>
+            </Card>
           )}
         </div>
       )}
